@@ -56,6 +56,19 @@ export const profile = {
 // ---------------------------------------------------------------------------
 export const news: { date: string; text: T; url?: string | Partial<T> }[] = [
   {
+    date: '2026-12-08',
+    text: {
+      ja: 'RAG 技術の最新動向と AI エージェントとの組み合わせをまとめた記事を公開しました。',
+      en: 'Published notes on recent progress in RAG and how it combines with AI agents.',
+      zh: '发布了一篇整理 RAG 最新进展及其与 Agent 结合的文章。',
+    },
+    url: {
+      ja: '/ja/posts/rag-and-agents-2026/',
+      en: '/en/posts/rag-and-agents-2026/',
+      zh: '/zh/posts/rag-and-agents-2026/',
+    },
+  },
+  {
     date: '2026-11-11',
     text: {
       ja: 'EMNLP 2026 の参加報告を記事として公開しました。',
