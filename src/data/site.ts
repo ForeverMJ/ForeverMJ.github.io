@@ -56,6 +56,19 @@ export const profile = {
 // ---------------------------------------------------------------------------
 export const news: { date: string; text: T; url?: string | Partial<T> }[] = [
   {
+    date: '2026-12-30',
+    text: {
+      ja: 'AIエージェントのために形式検証をどう設計するかについて書きました。',
+      en: 'I wrote about how verification costs limit AI agents’ search and what that means for software and hardware design.',
+      zh: '写了篇文章，谈验证成本如何限制 Agent 的搜索规模，以及为什么要为 Agent 发明新的形式化验证工具。',
+    },
+    url: {
+      ja: '/ja/posts/rethinking-formal-verification-for-ai-agents/',
+      en: '/en/posts/rethinking-formal-verification-for-ai-agents/',
+      zh: '/zh/posts/rethinking-formal-verification-for-ai-agents/',
+    },
+  },
+  {
     date: '2026-12-08',
     text: {
       ja: 'RAG 技術の最新動向と AI エージェントとの組み合わせをまとめた記事を公開しました。',
