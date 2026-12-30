@@ -1,129 +1,91 @@
 ---
 title: "Rethinking Formal Verification for AI Agents"
-description: "If an agent proposes 10,000 solutions overnight, who checks them? How verification costs limit search, and what I would build for agents working on software and hardware."
+description: "If an AI agent proposes 10,000 solutions overnight, who checks them? I look at how verification costs shape the search and what I’d build for agents designing software and hardware."
 date: 2026-12-30
 lang: en
 tags: ["AI Agents","Formal Verification","Software Engineering","Hardware Design","Lean 4"]
 ---
 
-Suppose an AI agent comes up with 10,000 possible solutions overnight. How long would it take us to find out which ones are correct?
+An AI agent comes up with 10,000 solutions to a problem overnight. How long will it take us to figure out which ones work?
 
-At five minutes of expert review per solution, a single night’s work would take more than 800 hours to check.
+At five minutes of expert review per solution, we’d wake up to more than 800 hours of work.
 
-That’s why I expect the first big breakthroughs from agents searching at scale to come on problems that are **hard to solve but cheap to verify**.
+That’s why I think large-scale search with AI agents will pay off first on problems that are **hard to solve but cheap to check**.
 
-Mathematics is a good place to start.
+Take mathematics. A mathematician can spend years looking for a proof. Once we’ve stated the theorem precisely in a system like [Lean 4](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/), we can have a computer check the formal proof an agent submits. The agent can try a line of reasoning, see where it breaks down and try another. If each check is fast, inexpensive and reliable, we can afford a lot of attempts.
 
-A mathematician might spend years searching for a proof. Once we’ve formalized the theorem precisely, an agent can submit a complete formal proof and a tool like [Lean 4](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/) can check whether it holds.
+I see a similar opportunity in software and hardware. How much faster could we make a program if we let agents try thousands of rewrites, all with the same observable behavior? How much chip area or power could we save if we let them explore functionally equivalent circuit designs under tight timing constraints?
 
-The agent can keep trying new lines of reasoning, getting feedback and correcting mistakes. As long as checking each attempt is fast, cheap and reliable, we can keep expanding the search.
+In both cases, we run up against the same question.
 
-Software and hardware offer much the same opportunity.
+**How much does it cost to check one more candidate?**
 
-We can ask an agent to rewrite a program so it runs faster while preserving its behavior. We can also let it revise a hardware design over and over, looking for a functionally equivalent implementation that uses less silicon, draws less power or meets tighter timing constraints.
+## 1. Verification costs set the limits of the search
 
-Both tasks raise the same question about our infrastructure.
+Say a team of agents produces 100 implementations of the same function every hour. The verifier can check 10.
 
-**Can we afford to verify what agents produce, over and over again?**
+Now give the agents enough compute to write 1,000 implementations an hour. We still get 10 verdicts an hour. What the extra compute buys us is a longer queue.
 
-## 1. The cost of verification limits how far agents can search
+There’s another cost to that queue. Agents use feedback from one attempt to decide what to try next. By the time the verifier reports a flaw in the first implementation, the agents may have written dozens more that make exactly the same mistake.
 
-Suppose a group of agents comes up with 100 solutions to the same engineering problem in an hour.
+Whenever we talk about giving agents more compute at inference time, I want to know how quickly we can get useful feedback to them. **Can our verification tools keep up with the search we’re paying for?**
 
-Our verification system can check only 10 of them per hour.
+## 2. How a gap in the tests can steer the search
 
-We could give the agents enough compute to generate 1,000 candidates an hour. We’d still finish checking just 10.
+Coding agents can draw on decades of investment in compilers, automated tests and continuous integration. They can get feedback on each change as soon as the code compiles and the tests run.
 
-At that point, making the agents faster would do very little for the productivity of the system as a whole.
+A program can pass every unit and integration test and still contain bugs. What’s easy to miss is how a single gap in a test suite can shape the next few thousand attempts.
 
-There’s a second cost to slow verification. Agents use the results of one round to decide what to try next. While they wait to learn why an attempt failed, they can burn through a lot of compute repeating the same mistake.
+Suppose we ask an agent to speed up a function. In each round, we take the fastest implementation that passes the tests and use it as the starting point for the next round.
 
-When we talk about giving agents more compute at inference time, we should also ask a question about the other half of the system.
+One candidate drops the code that handles an edge case. That makes it the fastest of the bunch. The tests happen to miss that case, so the candidate wins. The next round starts with the bug already in place.
 
-**Can our verification infrastructure keep up with a search at that scale?**
+The more implementations we try, the more chances we give the search to stumble across a gap in the tests. And if skipping the work improves the benchmark score, our selection rule can reward the mistake.
 
-## 2. Why we need formal verification
+That’s where I think formal verification has a much bigger role to play in software engineering. Given a precise specification and explicit assumptions, we can prove that a program meets the specification for every input those assumptions allow. In hardware, we can check whether an optimization at the register-transfer level (RTL) preserves a circuit’s behavior.
 
-Coding agents have inherited a mature set of tools from software engineering. Compilers, unit tests, integration tests and continuous integration systems all give them rapid feedback.
+Getting that assurance takes work. We have to write specifications, construct proofs, run solvers and revisit those proofs as the code changes. If an agent can make a change in seconds and we need hours to prove it correct, verification becomes the bottleneck.
 
-Test suites have a familiar limitation. A program can pass every test and still fail on an untested input or in an execution environment the tests never covered.
+**Make formal verification faster and cheaper, and the agents themselves become more productive.**
 
-That limitation matters even more when agents search at scale.
+## 3. How agents change the economics of verification
 
-Imagine asking an agent to make a function run as fast as possible. We count any implementation that passes the tests as correct. Tens of thousands of iterations later, we might end up with an exceptionally fast function. It might also have skipped some edge cases that the tests never exercised.
+A design flaw in a chip can cost a fortune to fix. A bug in flight control software can cost lives. We’ve long been willing to invest in formal verification when **the cost of a single mistake is high**.
 
-The more candidates we explore, the more chances we have to find a gap in the verifier. Once an incorrect implementation earns a higher score, the search can start favoring variations of that mistake.
+Agents give us a second reason to invest. **Even when the stakes are low, the sheer volume of work can make manual review prohibitively expensive.**
 
-This is why I believe formal verification needs to play a much larger role in software engineering.
+Consider an ordinary software module. If an engineer plans to try two implementations, it can be hard to justify spending a day writing a formal specification. If agents are going to try 10,000, that same investment starts to look like a bargain. Meanwhile, a step that takes just one minute of an engineer’s time on every attempt adds up to nearly 167 hours.
 
-Given a precise specification and explicit assumptions, we can use mathematical reasoning to prove that a program meets its specification for every input that satisfies those assumptions. In hardware design, we can likewise check whether an optimization preserves the behavior of a register-transfer-level (RTL) design.
+That changes what I’d prioritize in a verification tool.
 
-Formal verification comes with substantial engineering costs of its own. Someone has to write the specification, construct proofs, run solvers and verify the system again as the code changes.
+**Reuse the work we’ve already done.** Two candidates may differ by just a few lines. An incremental verifier can track which parts of a proof depend on those lines and reuse the results that still hold. How much work we can safely carry over from one run to the next matters enormously when we run the verifier thousands of times.
 
-If an agent can change the code in seconds but it takes us hours to prove that the change is correct, formal verification itself becomes the bottleneck.
+**Put each counterexample to work across the whole search.** Suppose the verifier finds an input that triggers an integer overflow in the first of 100 implementations. We can run that input against the other 99 right away, discard any that fail and give the agents a concrete case to handle in the next round.
 
-**Making formal verification faster and cheaper is a direct way to make agents more productive.**
+Researchers in program synthesis already use this idea in [counterexample-guided inductive synthesis (CEGIS)](https://people.csail.mit.edu/asolar/SynthesisCourse2020/Lecture10.htm). The more candidates we can generate, the more mileage we can get out of a single counterexample.
 
-## 3. Optimizing formal verification for agents
+**Automate the steps that still need an expert.** If a specialist has to prove a lemma, supply a loop invariant or tune a solver on every run, the number of attempts we can afford still depends on how much time that specialist has.
 
-For decades, the need for highly reliable systems has driven much of the investment in formal verification.
+I’d invest in automated theorem proving, faster solvers and incremental verification for both software and hardware. When I evaluate a verifier, I want to know how complex a proof it can handle. I also want to know how it performs in the middle of a search.
 
-A design flaw in a chip can be enormously expensive. A software error in a flight control system can put lives at risk. These stakes can justify spending considerable time and engineering effort on verification.
+**How many candidates can agents explore on a fixed budget of time and compute? Of the designs they can prove correct, how well does the best one perform?**
 
-Agents give us another reason to invest.
+## 4. What would we build if agents were the users?
 
-Even for an ordinary software module, we might want an agent to try 10,000 implementations to find the fastest one. A verification task we once ran a handful of times may now run tens of thousands of times.
+When we put AI to work on mathematics, we ask how to make it better at using Lean 4. In software and hardware, we ask how to teach agents to use our compilers, solvers and verification tools.
 
-If we can reuse a formal specification across 10,000 attempts, we can spread the upfront cost of writing it across all of them. Conversely, even one minute of an engineer’s time per attempt adds up to nearly 167 hours.
+I’d turn that question around. **If we knew from day one that agents would be using our verification tools, what would we build differently?**
 
-We’ve long been willing to pay for formal verification because **a single mistake can cost too much**.
+An engineer might spend days working out a single design. Future agents may propose thousands in minutes. That’s a very different workload.
 
-We may also be willing to pay for it because **there’s simply too much to check every day**.
+If thousands of agents are working on related proofs in parallel, could they share useful lemmas as soon as one agent proves them? If a thousand implementations differ only slightly, could we verify them in a batch?
 
-Once agents join engineers as regular users of verification tools, we need to revisit what we optimize those tools for.
+Could we prove once and for all when a common program transformation preserves behavior? Agents could then combine verified transformations freely, checking at each step that the conditions still hold.
 
-**Incremental verification**
+We could go further and rethink the languages themselves. What would a programming language or a hardware description language look like if we designed it to make code easy for agents to generate and easy for machines to verify?
 
-Many of the candidates an agent generates differ in only a few places. Starting each verification run from scratch means doing the same work repeatedly. How effectively we reuse proofs and intermediate results will directly affect the efficiency of the entire search.
+I think the tools we give agents will increasingly determine which problems they can tackle. If the tools we have today can’t support the scale of search we have in mind, we should build new ones.
 
-**Getting more out of each counterexample**
+**The less we spend checking each candidate, the more of the search space agents can explore on the same budget.**
 
-Suppose an agent generates 100 implementations. The verifier finds an input that triggers an integer overflow in the first one. We can immediately run that input against the other 99, discard the ones with the same defect and give the counterexample to the agent to guide its next attempt.
-
-[Counterexample-guided inductive synthesis (CEGIS)](https://people.csail.mit.edu/asolar/SynthesisCourse2020/Lecture10.htm) already puts this idea to work. As agents get better at generating candidates, the value of each counterexample grows.
-
-**Automating the verification process**
-
-If every run requires a specialist to prove auxiliary lemmas, supply loop invariants or tune the solver, the amount of human attention available will still limit how far we can scale.
-
-I think we should invest much more in formal verification for both software and hardware. We need stronger automated provers, more efficient solving algorithms and better ways to reuse proofs after code changes.
-
-When evaluating verification infrastructure, I’d like to know what kinds of difficult properties it can prove. I’d also like to measure something else.
-
-**With a fixed budget of time and compute, how many candidates can the agents explore, and how good an implementation can they find and prove correct?**
-
-## 4. Inventing new tools for agents
-
-When we talk about using AI to solve mathematical problems, we often ask how to make AI better at using Lean 4. In software and hardware development, we ask how to help AI use the compilers, solvers and verification tools we already have.
-
-We should also ask whether those tools can support what we hope agents will do.
-
-An engineer might spend days working out a new design. Future agents may propose thousands of designs in minutes. That difference alone is reason enough to reconsider how we build verification tools.
-
-**How would we design these tools if we knew from day one that agents would be using them?**
-
-Could a verifier let thousands of agents working in parallel share what they learn in the course of constructing proofs?
-
-Could we verify a whole batch of similar implementations of the same specification together?
-
-Could we prove in advance the conditions under which common program transformations preserve behavior, then let agents explore freely within those guarantees?
-
-Could we even design new programming languages or hardware description languages with both the cost of generating implementations and the cost of verifying them in mind from the outset?
-
-I think all of these questions deserve serious investment.
-
-The tools and infrastructure available to AI will increasingly determine what it can accomplish. If our existing verification tools can’t support the scale of search we have in mind, we should invent new ones for agents.
-
-**Every reduction in the cost of verification gives agents a chance to explore more of the solution space with the same compute budget.**
-
-That’s why I’d put formal verification near the top of the list of foundational technologies worth investing in for the age of AI agents.
+If I were deciding where to invest in infrastructure for AI agents, formal verification would be near the top of my list.
